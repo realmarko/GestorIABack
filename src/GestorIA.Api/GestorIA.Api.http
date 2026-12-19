@@ -1,0 +1,6 @@
+@GestorIA.Api_HostAddress = http://localhost:5170
+
+GET {{GestorIA.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
