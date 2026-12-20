@@ -1,0 +1,60 @@
+name: Deploy backend (prod)
+
+on:
+  push:
+    branches: [main]
+
+env:
+  AWS_REGION: us-east-1
+  EB_APP_NAME: GestorIAApp
+  EB_ENV_NAME: gestoria-prod
+  EB_BUCKET: elasticbeanstalk-us-east-1-212901747626
+  EB_URL: http://gestoria-prod.eba-gp7jpew4.us-east-1.elasticbeanstalk.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish
+        run: dotnet publish src/GestorIA.Api/GestorIA.Api.csproj -c Release -o publish
+
+      - name: Zip artifact
+        run: cd publish && zip -r ../deploy.zip . && cd ..
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set version label
+        run: echo "VERSION_LABEL=prod-${{ github.sha }}-${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Upload bundle to S3
+        run: aws s3 cp deploy.zip s3://${{ env.EB_BUCKET }}/${{ env.EB_APP_NAME }}/${{ env.VERSION_LABEL }}.zip
+
+      - name: Create application version
+        run: |
+          aws elasticbeanstalk create-application-version \
+            --application-name "${{ env.EB_APP_NAME }}" \
+            --version-label "${{ env.VERSION_LABEL }}" \
+            --source-bundle S3Bucket="${{ env.EB_BUCKET }}",S3Key="${{ env.EB_APP_NAME }}/${{ env.VERSION_LABEL }}.zip"
+
+      - name: Update environment
+        run: |
+          aws elasticbeanstalk update-environment \
+            --environment-name "${{ env.EB_ENV_NAME }}" \
+            --version-label "${{ env.VERSION_LABEL }}"
+
+      - name: Wait for environment update
+        run: aws elasticbeanstalk wait environment-updated --environment-names "${{ env.EB_ENV_NAME }}"
+
+      - name: Health check
+        run: curl -sf --retry 5 --retry-delay 10 "${{ env.EB_URL }}/health"
