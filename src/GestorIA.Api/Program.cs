@@ -10,14 +10,16 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<GestorIADbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default")
-        ?? "Data Source=gestoria.db"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Falta la cadena de conexión 'ConnectionStrings:DefaultConnection'.")));
 
-const string AngularDevCors = "AngularDev";
+const string FrontendCors = "FrontendCors";
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:4200"];
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(AngularDevCors, policy =>
-        policy.WithOrigins("http://localhost:4200")
+    options.AddPolicy(FrontendCors, policy =>
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
@@ -51,18 +53,23 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors(AngularDevCors);
+app.UseCors(FrontendCors);
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<GestorIADbContext>();
     db.Database.Migrate();
-    DbSeeder.Seed(db);
+
+    if (app.Environment.IsDevelopment())
+    {
+        DbSeeder.Seed(db);
+    }
 }
 
 app.Run();

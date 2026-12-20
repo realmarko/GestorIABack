@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: gestoria-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gestoria
+      POSTGRES_USER: gestoria
+      POSTGRES_PASSWORD: gestoria_dev_local
+    ports:
+      - "5435:5432"
+    volumes:
+      - gestoria_pgdata:/var/lib/postgresql/data
+
+volumes:
+  gestoria_pgdata:
