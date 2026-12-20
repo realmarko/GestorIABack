@@ -14,7 +14,7 @@ namespace GestorIA.Api.Controllers;
 public class SucursalesController(GestorIADbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<SucursalResumenDto>>> GetAll([FromQuery] string? municipio)
+    public async Task<ActionResult<List<SucursalResumenDto>>> GetAll([FromQuery] string? municipio, [FromQuery] int? estadoId)
     {
         var query = db.Sucursales
             .Include(s => s.Municipio)
@@ -24,6 +24,11 @@ public class SucursalesController(GestorIADbContext db) : ControllerBase
         if (!string.IsNullOrWhiteSpace(municipio))
         {
             query = query.Where(s => s.Municipio!.Nombre == municipio);
+        }
+
+        if (estadoId.HasValue)
+        {
+            query = query.Where(s => s.Municipio!.EstadoId == estadoId.Value);
         }
 
         var sucursales = await query.ToListAsync();
