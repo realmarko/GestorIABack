@@ -39,3 +39,11 @@ public record ContratoDto(
     bool PredialAlCorriente,
     bool AguaAlCorriente
 );
+
+public record TipoTramiteDto(
+    int Id,
+    string Nombre,
+    string? Descripcion,
+    int VigenciaMeses,
+    int PermisosAsociados
+);

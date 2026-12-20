@@ -27,3 +27,5 @@ public record ContratoUpsertDto(
 );
 
 public record GestorUpsertDto(string Nombre, string? Email, string? Telefono, bool Verificado);
+
+public record TipoTramiteUpsertDto(string Nombre, string? Descripcion, int VigenciaMeses);
